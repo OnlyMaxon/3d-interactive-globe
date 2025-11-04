@@ -47,6 +47,13 @@ The application focuses on 3D visualization with interactive controls - rotation
 - **Progression**: Globe loads → Markers positioned at coordinates → Pulsing animation draws attention → Markers rotate with globe
 - **Success criteria**: Markers are clearly visible, positioned accurately, differentiated by type (cities vs landmarks), subtle pulsing animation
 
+### Flight Path Animations
+- **Functionality**: Animated arcs connecting major cities showing flight routes with moving particles
+- **Purpose**: Visualizes global connectivity and adds dynamic movement to showcase international travel routes
+- **Trigger**: Flight paths appear automatically when globe loads
+- **Progression**: Globe loads → Curved arcs drawn between cities → Particles travel along paths → Paths pulse subtly → Animations loop continuously
+- **Success criteria**: Smooth arc curves follow great circle routes, particles move at consistent speed, multiple colored paths distinguish different routes, paths rotate with globe
+
 ## Edge Case Handling
 
 - **Rapid zoom changes**: Implement smooth easing to prevent jarring camera jumps
@@ -55,6 +62,8 @@ The application focuses on 3D visualization with interactive controls - rotation
 - **WebGL unavailable**: Show friendly message if browser doesn't support WebGL
 - **Slow devices**: Reduce texture quality or geometry detail if frame rate drops
 - **Overlapping markers**: Markers may overlap at certain zoom levels; keep them small to minimize occlusion
+- **Flight path intersections**: Multiple paths may cross; use transparency and varied colors to maintain visibility
+- **Performance with animations**: Monitor frame rate with multiple animated particles; reduce particle count if needed
 
 ## Design Direction
 
@@ -70,6 +79,7 @@ Custom palette - A deep space aesthetic that makes the Earth stand out as the he
 - **Marker Colors**: 
   - Cities: Warm Orange (#ffaa00) for major metropolitan areas
   - Landmarks: Hot Pink (#ff3366) for famous monuments and sites
+  - Flight Paths: Multiple vibrant colors (cyan, magenta, lime, orange, purple) to distinguish different routes
 - **Foreground/Background Pairings**: 
   - Background (Deep Space Blue oklch(0.15 0.05 250)): White text (oklch(0.98 0 0)) - Ratio 11.2:1 ✓
   - Card (Transparent/Dark oklch(0.2 0 0 / 0.5)): White text (oklch(0.98 0 0)) - Ratio 9.8:1 ✓
@@ -85,10 +95,10 @@ Typography should be modern and clean, using Inter for its excellent legibility 
 
 ## Animations
 
-Animations should emphasize fluid, physics-based motion that mimics real-world globe interaction - everything moves with subtle easing and momentum to create a tangible, satisfying feel.
+Animations should emphasize fluid, physics-based motion that mimics real-world globe interaction - everything moves with subtle easing and momentum to create a tangible, satisfying feel, with flight paths adding a sense of global connectivity and movement.
 
-- **Purposeful Meaning**: Smooth rotation and zoom convey precision and quality; momentum effects make interactions feel physical and responsive
-- **Hierarchy of Movement**: Globe rotation is primary motion; zoom transitions are secondary; UI hints fade subtly in the background
+- **Purposeful Meaning**: Smooth rotation and zoom convey precision and quality; momentum effects make interactions feel physical and responsive; flight paths animate to show global travel routes and connections
+- **Hierarchy of Movement**: Globe rotation is primary motion; zoom transitions are secondary; flight path particles and pulsing are tertiary; UI hints fade subtly in the background
 
 ## Component Selection
 
@@ -99,17 +109,21 @@ Animations should emphasize fluid, physics-based motion that mimics real-world g
   - Canvas element for Three.js WebGL rendering (full viewport)
   - Custom control hints with fade-in/fade-out animations
   - Pulsing sphere markers with transparency for location indicators
+  - Animated curved arc lines for flight paths using quadratic bezier curves
+  - Moving particles along flight paths with fade in/out effects
   - Legend card showing marker types with color-coded dots
 - **States**: 
   - Globe: interactive (responds to mouse), auto-rotating (gentle spin), loading (initial state)
   - Controls: visible (on hover), hidden (after 3 seconds of no movement)
   - Markers: pulsing animation loop, synchronized rotation with globe
+  - Flight paths: continuous pulsing opacity, particles moving along arcs with looping animation
 - **Icon Selection**: 
   - ArrowsClockwise for reset view
   - Hand for drag hint
   - MagnifyingGlassPlus for zoom hint
   - MapPin for cities in legend
   - Buildings for landmarks in legend
+  - AirplaneTilt for flight routes in legend
 - **Spacing**: Consistent 16px padding for control cards, 24px margins from viewport edges
 - **Mobile**: 
   - Full-screen canvas maintained

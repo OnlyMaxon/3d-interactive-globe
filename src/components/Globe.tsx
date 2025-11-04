@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react'
 import * as THREE from 'three'
 import { majorLocations, latLonToVector3 } from '@/lib/locations'
+import { flightPaths, createArcCurve, createFlightPathGeometry } from '@/lib/flightPaths'
 
 interface GlobeProps {
   onInteractionStart?: () => void
@@ -18,6 +19,7 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
   const globeRef = useRef<THREE.Mesh | null>(null)
   const markersGroupRef = useRef<THREE.Group | null>(null)
+  const flightPathsGroupRef = useRef<THREE.Group | null>(null)
   const animationFrameRef = useRef<number | undefined>(undefined)
   
   const isDraggingRef = useRef(false)
@@ -61,6 +63,10 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
     const markersGroup = new THREE.Group()
     markersGroupRef.current = markersGroup
     scene.add(markersGroup)
+    
+    const flightPathsGroup = new THREE.Group()
+    flightPathsGroupRef.current = flightPathsGroup
+    scene.add(flightPathsGroup)
 
     const createMarkers = () => {
       majorLocations.forEach((location) => {
@@ -92,6 +98,53 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
       })
     }
 
+    const createFlightPaths = () => {
+      flightPaths.forEach((path, index) => {
+        const points = createArcCurve(
+          path.from.lat,
+          path.from.lon,
+          path.to.lat,
+          path.to.lon,
+          1.02,
+          64
+        )
+        
+        const geometry = createFlightPathGeometry(points)
+        
+        const material = new THREE.LineBasicMaterial({
+          color: path.color,
+          transparent: true,
+          opacity: 0.6,
+          linewidth: 2,
+        })
+        
+        const line = new THREE.Line(geometry, material)
+        line.userData = {
+          pathIndex: index,
+          animationProgress: Math.random(),
+          points: points,
+          isFlightPath: true
+        }
+        
+        flightPathsGroup.add(line)
+        
+        const particleGeometry = new THREE.SphereGeometry(0.008, 8, 8)
+        const particleMaterial = new THREE.MeshBasicMaterial({
+          color: path.color,
+          transparent: true,
+          opacity: 0.9,
+        })
+        const particle = new THREE.Mesh(particleGeometry, particleMaterial)
+        particle.userData = {
+          pathIndex: index,
+          points: points,
+          animationProgress: Math.random(),
+          isParticle: true
+        }
+        flightPathsGroup.add(particle)
+      })
+    }
+
     const textureLoader = new THREE.TextureLoader()
     textureLoader.load(
       'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
@@ -105,6 +158,7 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
         globeRef.current = globe
         scene.add(globe)
         createMarkers()
+        createFlightPaths()
         setIsLoading(false)
       },
       undefined,
@@ -117,6 +171,7 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
         globeRef.current = globe
         scene.add(globe)
         createMarkers()
+        createFlightPaths()
         setIsLoading(false)
       }
     )
@@ -279,6 +334,52 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
               const scale = child.userData.scale
               mesh.scale.set(scale, scale, scale)
               material.opacity = 0.3 * (2 - scale)
+            }
+          })
+        }
+
+        if (flightPathsGroupRef.current) {
+          flightPathsGroupRef.current.rotation.copy(globeRef.current.rotation)
+          
+          flightPathsGroupRef.current.children.forEach((child) => {
+            if (child.userData.isParticle && child.userData.points) {
+              const mesh = child as THREE.Mesh
+              const points = child.userData.points as THREE.Vector3[]
+              
+              child.userData.animationProgress = child.userData.animationProgress || 0
+              child.userData.animationProgress += 0.003
+              
+              if (child.userData.animationProgress > 1) {
+                child.userData.animationProgress = 0
+              }
+              
+              const progress = child.userData.animationProgress
+              const index = Math.floor(progress * (points.length - 1))
+              const nextIndex = Math.min(index + 1, points.length - 1)
+              const localProgress = (progress * (points.length - 1)) - index
+              
+              const currentPoint = points[index]
+              const nextPoint = points[nextIndex]
+              
+              mesh.position.lerpVectors(currentPoint, nextPoint, localProgress)
+              
+              const material = mesh.material as THREE.MeshBasicMaterial
+              const fadeIn = Math.min(progress * 4, 1)
+              const fadeOut = Math.min((1 - progress) * 4, 1)
+              material.opacity = Math.min(fadeIn, fadeOut) * 0.9
+            } else if (child.userData.isFlightPath) {
+              const line = child as THREE.Line
+              const material = line.material as THREE.LineBasicMaterial
+              
+              child.userData.animationProgress = child.userData.animationProgress || 0
+              child.userData.animationProgress += 0.001
+              
+              if (child.userData.animationProgress > 2) {
+                child.userData.animationProgress = 0
+              }
+              
+              const pulse = Math.sin(child.userData.animationProgress * Math.PI * 2) * 0.5 + 0.5
+              material.opacity = 0.3 + pulse * 0.3
             }
           })
         }

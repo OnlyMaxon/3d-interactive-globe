@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ArrowsClockwise, Hand, MagnifyingGlassPlus, MapPin, Buildings } from '@phosphor-icons/react'
+import { ArrowsClockwise, Hand, MagnifyingGlassPlus, MapPin, Buildings, AirplaneTilt } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 interface ControlsProps {
@@ -80,6 +80,10 @@ export function Controls({ onReset, isInteracting }: ControlsProps) {
                 <div className="w-3 h-3 rounded-full bg-[#ff3366]"></div>
                 <Buildings size={16} className="text-muted-foreground" />
                 <span className="text-xs text-muted-foreground">Famous Landmarks</span>
+              </div>
+              <div className="flex items-center gap-2 pt-1 border-t border-border/50">
+                <AirplaneTilt size={16} className="text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Flight Routes</span>
               </div>
             </div>
           </Card>
