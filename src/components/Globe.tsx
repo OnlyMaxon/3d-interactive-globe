@@ -37,28 +37,38 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
     sceneRef.current = scene
 
     const camera = new THREE.PerspectiveCamera(
-      45,
+      50,
       window.innerWidth / window.innerHeight,
       0.1,
       1000
     )
-    camera.position.z = 3
+    camera.position.z = 2.5
     cameraRef.current = camera
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    const renderer = new THREE.WebGLRenderer({ 
+      antialias: true, 
+      alpha: true,
+      powerPreference: 'high-performance'
+    })
     renderer.setSize(window.innerWidth, window.innerHeight)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.2
     containerRef.current.appendChild(renderer.domElement)
     rendererRef.current = renderer
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5)
     scene.add(ambientLight)
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8)
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2)
     directionalLight.position.set(5, 3, 5)
     scene.add(directionalLight)
 
-    const geometry = new THREE.SphereGeometry(1, 64, 64)
+    const rimLight = new THREE.DirectionalLight(0x4488ff, 0.3)
+    rimLight.position.set(-5, 0, -5)
+    scene.add(rimLight)
+
+    const geometry = new THREE.SphereGeometry(1, 128, 128)
     
     const markersGroup = new THREE.Group()
     markersGroupRef.current = markersGroup
@@ -146,35 +156,83 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
     }
 
     const textureLoader = new THREE.TextureLoader()
-    textureLoader.load(
-      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
-      (texture) => {
-        const material = new THREE.MeshPhongMaterial({
-          map: texture,
-          shininess: 10,
-        })
-        
-        const globe = new THREE.Mesh(geometry, material)
-        globeRef.current = globe
-        scene.add(globe)
-        createMarkers()
-        createFlightPaths()
-        setIsLoading(false)
-      },
-      undefined,
-      () => {
-        const material = new THREE.MeshPhongMaterial({
-          color: 0x2233ff,
-          shininess: 10,
-        })
-        const globe = new THREE.Mesh(geometry, material)
-        globeRef.current = globe
-        scene.add(globe)
-        createMarkers()
-        createFlightPaths()
-        setIsLoading(false)
-      }
-    )
+    
+    Promise.all([
+      new Promise<THREE.Texture>((resolve, reject) => {
+        textureLoader.load(
+          'https://unpkg.com/three-globe@2.31.1/example/img/earth-blue-marble.jpg',
+          resolve,
+          undefined,
+          reject
+        )
+      }),
+      new Promise<THREE.Texture>((resolve) => {
+        textureLoader.load(
+          'https://unpkg.com/three-globe@2.31.1/example/img/earth-topology.png',
+          resolve,
+          undefined,
+          () => resolve(null as any)
+        )
+      }),
+      new Promise<THREE.Texture>((resolve) => {
+        textureLoader.load(
+          'https://unpkg.com/three-globe@2.31.1/example/img/earth-water.png',
+          resolve,
+          undefined,
+          () => resolve(null as any)
+        )
+      })
+    ]).then(([colorTexture, bumpTexture, specularTexture]) => {
+      const material = new THREE.MeshPhongMaterial({
+        map: colorTexture,
+        bumpMap: bumpTexture || undefined,
+        bumpScale: 0.02,
+        specularMap: specularTexture || undefined,
+        specular: new THREE.Color(0x333333),
+        shininess: 15,
+      })
+      
+      const globe = new THREE.Mesh(geometry, material)
+      globeRef.current = globe
+      scene.add(globe)
+      
+      const atmosphereGeometry = new THREE.SphereGeometry(1.01, 128, 128)
+      const atmosphereMaterial = new THREE.ShaderMaterial({
+        transparent: true,
+        side: THREE.BackSide,
+        vertexShader: `
+          varying vec3 vNormal;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vNormal;
+          void main() {
+            float intensity = pow(0.6 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.0);
+            gl_FragColor = vec4(0.3, 0.6, 1.0, 1.0) * intensity;
+          }
+        `
+      })
+      const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial)
+      globe.add(atmosphere)
+      
+      createMarkers()
+      createFlightPaths()
+      setIsLoading(false)
+    }).catch(() => {
+      const material = new THREE.MeshPhongMaterial({
+        color: 0x2233ff,
+        shininess: 10,
+      })
+      const globe = new THREE.Mesh(geometry, material)
+      globeRef.current = globe
+      scene.add(globe)
+      createMarkers()
+      createFlightPaths()
+      setIsLoading(false)
+    })
 
     const handleMouseDown = (event: MouseEvent) => {
       isDraggingRef.current = true
@@ -224,10 +282,11 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
       autoRotateRef.current = false
       lastInteractionRef.current = Date.now()
 
-      const delta = event.deltaY * 0.001
+      const delta = event.deltaY * 0.0015
       const newZ = cameraRef.current.position.z + delta
-
-      cameraRef.current.position.z = Math.max(1.5, Math.min(5, newZ))
+      
+      const targetZ = Math.max(1.2, Math.min(8, newZ))
+      cameraRef.current.position.z += (targetZ - cameraRef.current.position.z) * 0.3
       
       onInteractionStart?.()
       setTimeout(() => onInteractionEnd?.(), 100)
@@ -414,11 +473,35 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
 
   const resetView = () => {
     if (cameraRef.current) {
-      cameraRef.current.position.z = 3
+      const animate = () => {
+        const current = cameraRef.current!.position.z
+        const target = 2.5
+        const diff = target - current
+        
+        if (Math.abs(diff) > 0.01) {
+          cameraRef.current!.position.z += diff * 0.1
+          requestAnimationFrame(animate)
+        } else {
+          cameraRef.current!.position.z = target
+        }
+      }
+      animate()
     }
     if (globeRef.current) {
-      globeRef.current.rotation.x = 0
-      globeRef.current.rotation.y = 0
+      const animateRotation = () => {
+        const xDiff = 0 - globeRef.current!.rotation.x
+        const yDiff = 0 - globeRef.current!.rotation.y
+        
+        if (Math.abs(xDiff) > 0.01 || Math.abs(yDiff) > 0.01) {
+          globeRef.current!.rotation.x += xDiff * 0.1
+          globeRef.current!.rotation.y += yDiff * 0.1
+          requestAnimationFrame(animateRotation)
+        } else {
+          globeRef.current!.rotation.x = 0
+          globeRef.current!.rotation.y = 0
+        }
+      }
+      animateRotation()
     }
     rotationVelocityRef.current = { x: 0, y: 0 }
     autoRotateRef.current = true

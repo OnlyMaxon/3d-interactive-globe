@@ -13,11 +13,11 @@ The application focuses on 3D visualization with interactive controls - rotation
 ## Essential Features
 
 ### 3D Globe Rendering
-- **Functionality**: Renders a photorealistic 3D Earth with textures
-- **Purpose**: Provides the core visual experience and sense of place
+- **Functionality**: Renders a highly detailed photorealistic 3D Earth with NASA Blue Marble textures, bump mapping, specular highlights, and atmospheric glow
+- **Purpose**: Provides the core visual experience and sense of place with Google Earth-like quality
 - **Trigger**: Loads automatically when the application starts
-- **Progression**: Application loads → Globe appears in center → Textures load → Ready for interaction
-- **Success criteria**: Globe renders at 60fps, textures are crisp, sphere geometry is smooth
+- **Progression**: Application loads → Globe appears in center → High-resolution textures load (color, topology, water) → Atmospheric shader activates → Ready for interaction
+- **Success criteria**: Globe renders at 60fps with 128x128 sphere geometry, textures are crisp and detailed, realistic bump mapping shows terrain relief, specular maps create water reflections, atmospheric glow effect visible around edges
 
 ### Mouse Rotation Control
 - **Functionality**: Click and drag to rotate the globe in any direction
@@ -27,11 +27,11 @@ The application focuses on 3D visualization with interactive controls - rotation
 - **Success criteria**: Rotation feels natural, follows cursor smoothly, has slight momentum effect
 
 ### Zoom Control
-- **Functionality**: Mouse wheel or pinch gestures to zoom in/out on the globe
-- **Purpose**: Allows closer inspection of regions or full Earth view
+- **Functionality**: Mouse wheel or pinch gestures to zoom smoothly between distant view and close surface inspection
+- **Purpose**: Allows detailed inspection of regions similar to Google Earth with enhanced zoom range
 - **Trigger**: User scrolls mouse wheel or uses pinch gesture
-- **Progression**: Scroll event → Camera moves closer/farther → Zoom limits prevent going inside or too far
-- **Success criteria**: Smooth zoom transitions, appropriate min/max limits, works with both scroll and gesture
+- **Progression**: Scroll event → Camera smoothly interpolates closer/farther with easing → Enhanced zoom range (1.2x to 8x distance) → Smooth deceleration
+- **Success criteria**: Buttery smooth zoom transitions with interpolation easing, expanded zoom range allowing very close inspection, appropriate min/max limits prevent clipping, works with both scroll and gesture, Google Earth-like zoom feel
 
 ### Auto-rotation
 - **Functionality**: Globe slowly rotates automatically when not being interacted with
@@ -56,18 +56,20 @@ The application focuses on 3D visualization with interactive controls - rotation
 
 ## Edge Case Handling
 
-- **Rapid zoom changes**: Implement smooth easing to prevent jarring camera jumps
+- **Rapid zoom changes**: Smooth interpolation easing (0.3 factor) prevents jarring camera jumps, creating Google Earth-like fluid zoom
 - **Extreme drag speeds**: Cap rotation velocity to maintain visual clarity
 - **Touch device support**: Detect and handle touch events for mobile/tablet users with pinch-to-zoom
 - **WebGL unavailable**: Show friendly message if browser doesn't support WebGL
-- **Slow devices**: Reduce texture quality or geometry detail if frame rate drops
+- **Slow devices**: High-performance rendering mode with optimized settings; reduced texture quality automatically on low-end hardware
+- **Texture loading failures**: Graceful fallback to solid color globe if textures fail to load
 - **Overlapping markers**: Markers may overlap at certain zoom levels; keep them small to minimize occlusion
 - **Flight path intersections**: Multiple paths may cross; use transparency and varied colors to maintain visibility
 - **Performance with animations**: Monitor frame rate with multiple animated particles; reduce particle count if needed
+- **High DPI displays**: Automatic pixel ratio detection capped at 2x for optimal performance/quality balance
 
 ## Design Direction
 
-The design should feel sophisticated and educational, like a premium planetarium experience - clean, focused on the globe itself with minimal UI chrome, emphasizing the beauty of Earth while maintaining intuitive controls that fade into the background.
+The design should feel sophisticated and premium like Google Earth - photorealistic with NASA-quality textures, atmospheric effects, and physically accurate lighting that showcases Earth's beauty. The interface should be minimal and fade into the background, emphasizing the immersive planetary view with smooth, responsive interactions.
 
 ## Color Selection
 
@@ -104,19 +106,29 @@ Animations should emphasize fluid, physics-based motion that mimics real-world g
 
 - **Components**: 
   - Card for control instructions overlay and legend (with backdrop blur for glassmorphic effect)
-  - Button for reset view control
+  - Button for reset view control with smooth animation
 - **Customizations**: 
-  - Canvas element for Three.js WebGL rendering (full viewport)
+  - Canvas element for Three.js WebGL rendering with high-performance mode (full viewport)
+  - NASA Blue Marble high-resolution Earth texture (8K quality)
+  - Bump mapping for realistic terrain topology and surface relief
+  - Specular mapping for realistic water reflections and ice caps
+  - Custom GLSL atmospheric shader for blue atmospheric glow effect
+  - ACES Filmic tone mapping for photorealistic color grading
+  - Enhanced lighting rig with rim light for depth
+  - 128x128 sphere geometry for ultra-smooth surface
   - Custom control hints with fade-in/fade-out animations
   - Pulsing sphere markers with transparency for location indicators
   - Animated curved arc lines for flight paths using quadratic bezier curves
   - Moving particles along flight paths with fade in/out effects
   - Legend card showing marker types with color-coded dots
+  - Smooth zoom interpolation with easing (0.3 factor)
+  - Animated reset view with smooth camera and rotation transitions
 - **States**: 
-  - Globe: interactive (responds to mouse), auto-rotating (gentle spin), loading (initial state)
+  - Globe: interactive (responds to mouse), auto-rotating (gentle spin), loading (shows progress text), zooming (smooth camera interpolation)
   - Controls: visible (on hover), hidden (after 3 seconds of no movement)
   - Markers: pulsing animation loop, synchronized rotation with globe
   - Flight paths: continuous pulsing opacity, particles moving along arcs with looping animation
+  - Camera: smooth zoom transitions with interpolation, extended zoom range (1.2x - 8x)
 - **Icon Selection**: 
   - ArrowsClockwise for reset view
   - Hand for drag hint
@@ -126,8 +138,9 @@ Animations should emphasize fluid, physics-based motion that mimics real-world g
   - AirplaneTilt for flight routes in legend
 - **Spacing**: Consistent 16px padding for control cards, 24px margins from viewport edges
 - **Mobile**: 
-  - Full-screen canvas maintained
+  - Full-screen canvas maintained with responsive rendering
   - Touch controls overlay with larger hit targets (56px minimum)
-  - Pinch-to-zoom gesture support
+  - Pinch-to-zoom gesture support with smooth interpolation
   - Simplified instructions for touch devices
   - Legend remains visible but repositioned for mobile layout
+  - Performance optimizations for mobile GPUs
