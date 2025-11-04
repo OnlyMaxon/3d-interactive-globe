@@ -10,6 +10,14 @@ function App() {
     globeRef.current?.resetView()
   }
 
+  const handleZoomIn = () => {
+    globeRef.current?.zoomIn()
+  }
+
+  const handleZoomOut = () => {
+    globeRef.current?.zoomOut()
+  }
+
   return (
     <div className="w-screen h-screen overflow-hidden bg-background relative">
       <Globe
@@ -17,7 +25,12 @@ function App() {
         onInteractionStart={() => setIsInteracting(true)}
         onInteractionEnd={() => setIsInteracting(false)}
       />
-      <Controls onReset={handleReset} isInteracting={isInteracting} />
+      <Controls 
+        onReset={handleReset} 
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        isInteracting={isInteracting} 
+      />
     </div>
   )
 }

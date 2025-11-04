@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ArrowsClockwise, Hand, MagnifyingGlassPlus, MapPin, Buildings, AirplaneTilt } from '@phosphor-icons/react'
+import { ArrowsClockwise, Hand, MagnifyingGlassPlus, MagnifyingGlassMinus, MapPin, Buildings, AirplaneTilt } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 interface ControlsProps {
   onReset: () => void
+  onZoomIn: () => void
+  onZoomOut: () => void
   isInteracting: boolean
 }
 
-export function Controls({ onReset, isInteracting }: ControlsProps) {
+export function Controls({ onReset, onZoomIn, onZoomOut, isInteracting }: ControlsProps) {
   const [showHints, setShowHints] = useState(true)
   const [hasInteracted, setHasInteracted] = useState(false)
 
@@ -42,17 +44,36 @@ export function Controls({ onReset, isInteracting }: ControlsProps) {
         </motion.div>
       </div>
 
-      <div className="absolute top-6 right-6 z-10">
+      <div className="absolute top-6 right-6 z-10 flex gap-2">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
+          className="flex gap-2"
         >
+          <div className="flex flex-col gap-2">
+            <Button
+              onClick={onZoomIn}
+              variant="secondary"
+              size="icon"
+              className="backdrop-blur-md bg-card/80 hover:bg-card border border-border"
+            >
+              <MagnifyingGlassPlus size={20} />
+            </Button>
+            <Button
+              onClick={onZoomOut}
+              variant="secondary"
+              size="icon"
+              className="backdrop-blur-md bg-card/80 hover:bg-card border border-border"
+            >
+              <MagnifyingGlassMinus size={20} />
+            </Button>
+          </div>
           <Button
             onClick={onReset}
             variant="secondary"
             size="sm"
-            className="backdrop-blur-md bg-card/80 hover:bg-card border border-border"
+            className="backdrop-blur-md bg-card/80 hover:bg-card border border-border h-full"
           >
             <ArrowsClockwise className="mr-2" />
             Reset View
@@ -116,10 +137,10 @@ export function Controls({ onReset, isInteracting }: ControlsProps) {
                   <MagnifyingGlassPlus className="text-primary flex-shrink-0 mt-1" size={24} />
                   <div>
                     <div className="font-medium text-sm uppercase tracking-wide mb-1">
-                      Scroll to Zoom
+                      Zoom Controls
                     </div>
                     <div className="text-muted-foreground text-sm">
-                      Use mouse wheel to zoom in/out
+                      Scroll or use zoom buttons
                     </div>
                   </div>
                 </div>

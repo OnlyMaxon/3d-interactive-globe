@@ -10,6 +10,8 @@ interface GlobeProps {
 
 export interface GlobeRef {
   resetView: () => void
+  zoomIn: () => void
+  zoomOut: () => void
 }
 
 export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = () => {}, onInteractionEnd = () => {} }, ref) => {
@@ -68,7 +70,7 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
     rimLight.position.set(-5, 0, -5)
     scene.add(rimLight)
 
-    const geometry = new THREE.SphereGeometry(1, 128, 128)
+    const geometry = new THREE.SphereGeometry(1, 256, 256)
     
     const markersGroup = new THREE.Group()
     markersGroupRef.current = markersGroup
@@ -161,7 +163,13 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
       new Promise<THREE.Texture>((resolve, reject) => {
         textureLoader.load(
           'https://unpkg.com/three-globe@2.31.1/example/img/earth-blue-marble.jpg',
-          resolve,
+          (texture) => {
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+            texture.minFilter = THREE.LinearMipmapLinearFilter
+            texture.magFilter = THREE.LinearFilter
+            texture.generateMipmaps = true
+            resolve(texture)
+          },
           undefined,
           reject
         )
@@ -169,7 +177,12 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
       new Promise<THREE.Texture>((resolve) => {
         textureLoader.load(
           'https://unpkg.com/three-globe@2.31.1/example/img/earth-topology.png',
-          resolve,
+          (texture) => {
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+            texture.minFilter = THREE.LinearMipmapLinearFilter
+            texture.magFilter = THREE.LinearFilter
+            resolve(texture)
+          },
           undefined,
           () => resolve(null as any)
         )
@@ -177,26 +190,47 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
       new Promise<THREE.Texture>((resolve) => {
         textureLoader.load(
           'https://unpkg.com/three-globe@2.31.1/example/img/earth-water.png',
-          resolve,
+          (texture) => {
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+            texture.minFilter = THREE.LinearMipmapLinearFilter
+            texture.magFilter = THREE.LinearFilter
+            resolve(texture)
+          },
+          undefined,
+          () => resolve(null as any)
+        )
+      }),
+      new Promise<THREE.Texture>((resolve) => {
+        textureLoader.load(
+          'https://unpkg.com/three-globe@2.31.1/example/img/earth-night.jpg',
+          (texture) => {
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+            texture.minFilter = THREE.LinearMipmapLinearFilter
+            texture.magFilter = THREE.LinearFilter
+            resolve(texture)
+          },
           undefined,
           () => resolve(null as any)
         )
       })
-    ]).then(([colorTexture, bumpTexture, specularTexture]) => {
+    ]).then(([colorTexture, bumpTexture, specularTexture, nightTexture]) => {
       const material = new THREE.MeshPhongMaterial({
         map: colorTexture,
         bumpMap: bumpTexture || undefined,
-        bumpScale: 0.02,
+        bumpScale: 0.05,
         specularMap: specularTexture || undefined,
-        specular: new THREE.Color(0x333333),
-        shininess: 15,
+        specular: new THREE.Color(0x666666),
+        shininess: 25,
+        emissiveMap: nightTexture || undefined,
+        emissive: new THREE.Color(0xffcc88),
+        emissiveIntensity: 0.2,
       })
       
       const globe = new THREE.Mesh(geometry, material)
       globeRef.current = globe
       scene.add(globe)
       
-      const atmosphereGeometry = new THREE.SphereGeometry(1.01, 128, 128)
+      const atmosphereGeometry = new THREE.SphereGeometry(1.015, 256, 256)
       const atmosphereMaterial = new THREE.ShaderMaterial({
         transparent: true,
         side: THREE.BackSide,
@@ -282,11 +316,10 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
       autoRotateRef.current = false
       lastInteractionRef.current = Date.now()
 
-      const delta = event.deltaY * 0.0015
+      const delta = event.deltaY * 0.001
       const newZ = cameraRef.current.position.z + delta
       
-      const targetZ = Math.max(1.2, Math.min(8, newZ))
-      cameraRef.current.position.z += (targetZ - cameraRef.current.position.z) * 0.3
+      cameraRef.current.position.z = Math.max(1.1, Math.min(10, newZ))
       
       onInteractionStart?.()
       setTimeout(() => onInteractionEnd?.(), 100)
@@ -508,8 +541,50 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
     lastInteractionRef.current = Date.now() - 3000
   }
 
+  const zoomIn = () => {
+    if (!cameraRef.current) return
+    autoRotateRef.current = false
+    lastInteractionRef.current = Date.now()
+    
+    const animate = () => {
+      const current = cameraRef.current!.position.z
+      const target = Math.max(1.1, current - 0.5)
+      const diff = target - current
+      
+      if (Math.abs(diff) > 0.01) {
+        cameraRef.current!.position.z += diff * 0.15
+        requestAnimationFrame(animate)
+      } else {
+        cameraRef.current!.position.z = target
+      }
+    }
+    animate()
+  }
+
+  const zoomOut = () => {
+    if (!cameraRef.current) return
+    autoRotateRef.current = false
+    lastInteractionRef.current = Date.now()
+    
+    const animate = () => {
+      const current = cameraRef.current!.position.z
+      const target = Math.min(10, current + 0.5)
+      const diff = target - current
+      
+      if (Math.abs(diff) > 0.01) {
+        cameraRef.current!.position.z += diff * 0.15
+        requestAnimationFrame(animate)
+      } else {
+        cameraRef.current!.position.z = target
+      }
+    }
+    animate()
+  }
+
   useImperativeHandle(ref, () => ({
-    resetView
+    resetView,
+    zoomIn,
+    zoomOut
   }))
 
   return (
