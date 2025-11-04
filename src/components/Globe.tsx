@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react'
 import * as THREE from 'three'
+import { majorLocations, latLonToVector3 } from '@/lib/locations'
 
 interface GlobeProps {
   onInteractionStart?: () => void
@@ -16,6 +17,7 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
   const globeRef = useRef<THREE.Mesh | null>(null)
+  const markersGroupRef = useRef<THREE.Group | null>(null)
   const animationFrameRef = useRef<number | undefined>(undefined)
   
   const isDraggingRef = useRef(false)
@@ -56,6 +58,40 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
 
     const geometry = new THREE.SphereGeometry(1, 64, 64)
     
+    const markersGroup = new THREE.Group()
+    markersGroupRef.current = markersGroup
+    scene.add(markersGroup)
+
+    const createMarkers = () => {
+      majorLocations.forEach((location) => {
+        const { x, y, z } = latLonToVector3(location.lat, location.lon, 1.01)
+        
+        const markerGeometry = new THREE.SphereGeometry(0.012, 16, 16)
+        const markerMaterial = new THREE.MeshBasicMaterial({
+          color: location.type === 'city' ? 0xffaa00 : 0xff3366,
+          transparent: true,
+          opacity: 0.9,
+        })
+        const marker = new THREE.Mesh(markerGeometry, markerMaterial)
+        marker.position.set(x, y, z)
+        
+        const pulseGeometry = new THREE.SphereGeometry(0.02, 16, 16)
+        const pulseMaterial = new THREE.MeshBasicMaterial({
+          color: location.type === 'city' ? 0xffaa00 : 0xff3366,
+          transparent: true,
+          opacity: 0.3,
+        })
+        const pulse = new THREE.Mesh(pulseGeometry, pulseMaterial)
+        pulse.position.set(x, y, z)
+        
+        marker.userData = { location, isPulse: false }
+        pulse.userData = { location, isPulse: true, scale: 1 }
+        
+        markersGroup.add(marker)
+        markersGroup.add(pulse)
+      })
+    }
+
     const textureLoader = new THREE.TextureLoader()
     textureLoader.load(
       'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
@@ -68,6 +104,7 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
         const globe = new THREE.Mesh(geometry, material)
         globeRef.current = globe
         scene.add(globe)
+        createMarkers()
         setIsLoading(false)
       },
       undefined,
@@ -79,6 +116,7 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
         const globe = new THREE.Mesh(geometry, material)
         globeRef.current = globe
         scene.add(globe)
+        createMarkers()
         setIsLoading(false)
       }
     )
@@ -221,6 +259,28 @@ export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = ()
           if (autoRotateRef.current) {
             globeRef.current.rotation.y += 0.001
           }
+        }
+
+        if (markersGroupRef.current) {
+          markersGroupRef.current.rotation.copy(globeRef.current.rotation)
+          
+          markersGroupRef.current.children.forEach((child) => {
+            if (child.userData.isPulse) {
+              const mesh = child as THREE.Mesh
+              const material = mesh.material as THREE.MeshBasicMaterial
+              
+              child.userData.scale = child.userData.scale || 1
+              child.userData.scale += 0.02
+              
+              if (child.userData.scale > 2) {
+                child.userData.scale = 1
+              }
+              
+              const scale = child.userData.scale
+              mesh.scale.set(scale, scale, scale)
+              material.opacity = 0.3 * (2 - scale)
+            }
+          })
         }
       }
 

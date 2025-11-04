@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ArrowsClockwise, Hand, MagnifyingGlassPlus } from '@phosphor-icons/react'
+import { ArrowsClockwise, Hand, MagnifyingGlassPlus, MapPin, Buildings } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 interface ControlsProps {
@@ -57,6 +57,32 @@ export function Controls({ onReset, isInteracting }: ControlsProps) {
             <ArrowsClockwise className="mr-2" />
             Reset View
           </Button>
+        </motion.div>
+      </div>
+
+      <div className="absolute bottom-6 right-6 z-10">
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          <Card className="backdrop-blur-md bg-card/80 border-border p-4">
+            <div className="text-card-foreground text-sm font-medium mb-3">
+              Location Markers
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-[#ffaa00]"></div>
+                <MapPin size={16} className="text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Major Cities</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-[#ff3366]"></div>
+                <Buildings size={16} className="text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Famous Landmarks</span>
+              </div>
+            </div>
+          </Card>
         </motion.div>
       </div>
 

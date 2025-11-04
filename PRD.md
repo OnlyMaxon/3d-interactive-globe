@@ -40,6 +40,13 @@ The application focuses on 3D visualization with interactive controls - rotation
 - **Progression**: User stops interacting → Pause 2 seconds → Gentle auto-rotation begins → Stops immediately on user interaction
 - **Success criteria**: Rotation is subtle and calming, stops instantly on interaction
 
+### Location Markers
+- **Functionality**: Display animated markers for major cities and famous landmarks on the globe surface
+- **Purpose**: Provides geographical context and highlights points of interest
+- **Trigger**: Markers appear automatically when globe loads
+- **Progression**: Globe loads → Markers positioned at coordinates → Pulsing animation draws attention → Markers rotate with globe
+- **Success criteria**: Markers are clearly visible, positioned accurately, differentiated by type (cities vs landmarks), subtle pulsing animation
+
 ## Edge Case Handling
 
 - **Rapid zoom changes**: Implement smooth easing to prevent jarring camera jumps
@@ -47,6 +54,7 @@ The application focuses on 3D visualization with interactive controls - rotation
 - **Touch device support**: Detect and handle touch events for mobile/tablet users with pinch-to-zoom
 - **WebGL unavailable**: Show friendly message if browser doesn't support WebGL
 - **Slow devices**: Reduce texture quality or geometry detail if frame rate drops
+- **Overlapping markers**: Markers may overlap at certain zoom levels; keep them small to minimize occlusion
 
 ## Design Direction
 
@@ -54,11 +62,14 @@ The design should feel sophisticated and educational, like a premium planetarium
 
 ## Color Selection
 
-Custom palette - A deep space aesthetic that makes the Earth stand out as the hero element.
+Custom palette - A deep space aesthetic that makes the Earth stand out as the hero element, with vibrant accent colors for location markers.
 
 - **Primary Color**: Deep Space Blue (oklch(0.15 0.05 250)) - Communicates depth and the vastness of space, used for background
 - **Secondary Colors**: Subtle grays (oklch(0.3 0 0)) for UI elements when needed, maintaining focus on the globe
 - **Accent Color**: Bright White (oklch(0.98 0 0)) for control hints and text, providing clear contrast
+- **Marker Colors**: 
+  - Cities: Warm Orange (#ffaa00) for major metropolitan areas
+  - Landmarks: Hot Pink (#ff3366) for famous monuments and sites
 - **Foreground/Background Pairings**: 
   - Background (Deep Space Blue oklch(0.15 0.05 250)): White text (oklch(0.98 0 0)) - Ratio 11.2:1 ✓
   - Card (Transparent/Dark oklch(0.2 0 0 / 0.5)): White text (oklch(0.98 0 0)) - Ratio 9.8:1 ✓
@@ -82,21 +93,27 @@ Animations should emphasize fluid, physics-based motion that mimics real-world g
 ## Component Selection
 
 - **Components**: 
-  - Card for control instructions overlay (with backdrop blur for glassmorphic effect)
+  - Card for control instructions overlay and legend (with backdrop blur for glassmorphic effect)
   - Button for reset view control
 - **Customizations**: 
   - Canvas element for Three.js WebGL rendering (full viewport)
   - Custom control hints with fade-in/fade-out animations
+  - Pulsing sphere markers with transparency for location indicators
+  - Legend card showing marker types with color-coded dots
 - **States**: 
   - Globe: interactive (responds to mouse), auto-rotating (gentle spin), loading (initial state)
   - Controls: visible (on hover), hidden (after 3 seconds of no movement)
+  - Markers: pulsing animation loop, synchronized rotation with globe
 - **Icon Selection**: 
-  - RotateCcw for reset view
-  - MousePointer for drag hint
-  - MagnifyingGlass for zoom hint
+  - ArrowsClockwise for reset view
+  - Hand for drag hint
+  - MagnifyingGlassPlus for zoom hint
+  - MapPin for cities in legend
+  - Buildings for landmarks in legend
 - **Spacing**: Consistent 16px padding for control cards, 24px margins from viewport edges
 - **Mobile**: 
   - Full-screen canvas maintained
   - Touch controls overlay with larger hit targets (56px minimum)
   - Pinch-to-zoom gesture support
   - Simplified instructions for touch devices
+  - Legend remains visible but repositioned for mobile layout
