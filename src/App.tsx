@@ -1,5 +1,25 @@
+import { useState, useRef } from 'react'
+import { Globe, GlobeRef } from '@/components/Globe'
+import { Controls } from '@/components/Controls'
+
 function App() {
-    return <div></div>
+  const [isInteracting, setIsInteracting] = useState(false)
+  const globeRef = useRef<GlobeRef>(null)
+
+  const handleReset = () => {
+    globeRef.current?.resetView()
+  }
+
+  return (
+    <div className="w-screen h-screen overflow-hidden bg-background relative">
+      <Globe
+        ref={globeRef}
+        onInteractionStart={() => setIsInteracting(true)}
+        onInteractionEnd={() => setIsInteracting(false)}
+      />
+      <Controls onReset={handleReset} isInteracting={isInteracting} />
+    </div>
+  )
 }
 
 export default App

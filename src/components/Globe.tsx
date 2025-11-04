@@ -1,0 +1,282 @@
+import { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react'
+import * as THREE from 'three'
+
+interface GlobeProps {
+  onInteractionStart?: () => void
+  onInteractionEnd?: () => void
+}
+
+export interface GlobeRef {
+  resetView: () => void
+}
+
+export const Globe = forwardRef<GlobeRef, GlobeProps>(({ onInteractionStart = () => {}, onInteractionEnd = () => {} }, ref) => {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<THREE.Scene | null>(null)
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
+  const globeRef = useRef<THREE.Mesh | null>(null)
+  const animationFrameRef = useRef<number | undefined>(undefined)
+  
+  const isDraggingRef = useRef(false)
+  const previousMousePositionRef = useRef({ x: 0, y: 0 })
+  const rotationVelocityRef = useRef({ x: 0, y: 0 })
+  const autoRotateRef = useRef(true)
+  const lastInteractionRef = useRef(Date.now())
+
+  const [isLoading, setIsLoading] = useState<boolean>(true)
+
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    const scene = new THREE.Scene()
+    sceneRef.current = scene
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    )
+    camera.position.z = 3
+    cameraRef.current = camera
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setSize(window.innerWidth, window.innerHeight)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    containerRef.current.appendChild(renderer.domElement)
+    rendererRef.current = renderer
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
+    scene.add(ambientLight)
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8)
+    directionalLight.position.set(5, 3, 5)
+    scene.add(directionalLight)
+
+    const geometry = new THREE.SphereGeometry(1, 64, 64)
+    
+    const textureLoader = new THREE.TextureLoader()
+    textureLoader.load(
+      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
+      (texture) => {
+        const material = new THREE.MeshPhongMaterial({
+          map: texture,
+          shininess: 10,
+        })
+        
+        const globe = new THREE.Mesh(geometry, material)
+        globeRef.current = globe
+        scene.add(globe)
+        setIsLoading(false)
+      },
+      undefined,
+      () => {
+        const material = new THREE.MeshPhongMaterial({
+          color: 0x2233ff,
+          shininess: 10,
+        })
+        const globe = new THREE.Mesh(geometry, material)
+        globeRef.current = globe
+        scene.add(globe)
+        setIsLoading(false)
+      }
+    )
+
+    const handleMouseDown = (event: MouseEvent) => {
+      isDraggingRef.current = true
+      autoRotateRef.current = false
+      lastInteractionRef.current = Date.now()
+      previousMousePositionRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+      }
+      onInteractionStart?.()
+    }
+
+    const handleMouseMove = (event: MouseEvent) => {
+      if (!isDraggingRef.current || !globeRef.current) return
+
+      const deltaX = event.clientX - previousMousePositionRef.current.x
+      const deltaY = event.clientY - previousMousePositionRef.current.y
+
+      rotationVelocityRef.current = {
+        x: deltaY * 0.005,
+        y: deltaX * 0.005,
+      }
+
+      globeRef.current.rotation.y += rotationVelocityRef.current.y
+      globeRef.current.rotation.x += rotationVelocityRef.current.x
+
+      globeRef.current.rotation.x = Math.max(
+        -Math.PI / 2,
+        Math.min(Math.PI / 2, globeRef.current.rotation.x)
+      )
+
+      previousMousePositionRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+      }
+    }
+
+    const handleMouseUp = () => {
+      isDraggingRef.current = false
+      onInteractionEnd?.()
+    }
+
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      if (!cameraRef.current) return
+
+      autoRotateRef.current = false
+      lastInteractionRef.current = Date.now()
+
+      const delta = event.deltaY * 0.001
+      const newZ = cameraRef.current.position.z + delta
+
+      cameraRef.current.position.z = Math.max(1.5, Math.min(5, newZ))
+      
+      onInteractionStart?.()
+      setTimeout(() => onInteractionEnd?.(), 100)
+    }
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length === 1) {
+        isDraggingRef.current = true
+        autoRotateRef.current = false
+        lastInteractionRef.current = Date.now()
+        previousMousePositionRef.current = {
+          x: event.touches[0].clientX,
+          y: event.touches[0].clientY,
+        }
+        onInteractionStart?.()
+      }
+    }
+
+    const handleTouchMove = (event: TouchEvent) => {
+      event.preventDefault()
+      
+      if (event.touches.length === 1 && isDraggingRef.current && globeRef.current) {
+        const deltaX = event.touches[0].clientX - previousMousePositionRef.current.x
+        const deltaY = event.touches[0].clientY - previousMousePositionRef.current.y
+
+        rotationVelocityRef.current = {
+          x: deltaY * 0.005,
+          y: deltaX * 0.005,
+        }
+
+        globeRef.current.rotation.y += rotationVelocityRef.current.y
+        globeRef.current.rotation.x += rotationVelocityRef.current.x
+
+        globeRef.current.rotation.x = Math.max(
+          -Math.PI / 2,
+          Math.min(Math.PI / 2, globeRef.current.rotation.x)
+        )
+
+        previousMousePositionRef.current = {
+          x: event.touches[0].clientX,
+          y: event.touches[0].clientY,
+        }
+      }
+    }
+
+    const handleTouchEnd = () => {
+      isDraggingRef.current = false
+      onInteractionEnd?.()
+    }
+
+    const handleResize = () => {
+      if (!cameraRef.current || !rendererRef.current) return
+
+      cameraRef.current.aspect = window.innerWidth / window.innerHeight
+      cameraRef.current.updateProjectionMatrix()
+      rendererRef.current.setSize(window.innerWidth, window.innerHeight)
+    }
+
+    renderer.domElement.addEventListener('mousedown', handleMouseDown)
+    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mouseup', handleMouseUp)
+    renderer.domElement.addEventListener('wheel', handleWheel, { passive: false })
+    renderer.domElement.addEventListener('touchstart', handleTouchStart, { passive: false })
+    renderer.domElement.addEventListener('touchmove', handleTouchMove, { passive: false })
+    renderer.domElement.addEventListener('touchend', handleTouchEnd)
+    window.addEventListener('resize', handleResize)
+
+    const animate = () => {
+      animationFrameRef.current = requestAnimationFrame(animate)
+
+      if (globeRef.current) {
+        if (!isDraggingRef.current) {
+          rotationVelocityRef.current.x *= 0.95
+          rotationVelocityRef.current.y *= 0.95
+
+          globeRef.current.rotation.x += rotationVelocityRef.current.x
+          globeRef.current.rotation.y += rotationVelocityRef.current.y
+
+          const timeSinceInteraction = Date.now() - lastInteractionRef.current
+          if (timeSinceInteraction > 2000) {
+            autoRotateRef.current = true
+          }
+
+          if (autoRotateRef.current) {
+            globeRef.current.rotation.y += 0.001
+          }
+        }
+      }
+
+      if (rendererRef.current && sceneRef.current && cameraRef.current) {
+        rendererRef.current.render(sceneRef.current, cameraRef.current)
+      }
+    }
+
+    animate()
+
+    return () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current)
+      }
+      renderer.domElement.removeEventListener('mousedown', handleMouseDown)
+      window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('mouseup', handleMouseUp)
+      renderer.domElement.removeEventListener('wheel', handleWheel)
+      renderer.domElement.removeEventListener('touchstart', handleTouchStart)
+      renderer.domElement.removeEventListener('touchmove', handleTouchMove)
+      renderer.domElement.removeEventListener('touchend', handleTouchEnd)
+      window.removeEventListener('resize', handleResize)
+      
+      if (containerRef.current && renderer.domElement) {
+        containerRef.current.removeChild(renderer.domElement)
+      }
+      renderer.dispose()
+    }
+  }, [onInteractionStart, onInteractionEnd])
+
+  const resetView = () => {
+    if (cameraRef.current) {
+      cameraRef.current.position.z = 3
+    }
+    if (globeRef.current) {
+      globeRef.current.rotation.x = 0
+      globeRef.current.rotation.y = 0
+    }
+    rotationVelocityRef.current = { x: 0, y: 0 }
+    autoRotateRef.current = true
+    lastInteractionRef.current = Date.now() - 3000
+  }
+
+  useImperativeHandle(ref, () => ({
+    resetView
+  }))
+
+  return (
+    <div ref={containerRef} className="w-full h-full">
+      {isLoading && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-foreground text-lg">Loading Earth...</div>
+        </div>
+      )}
+    </div>
+  )
+})
+
+Globe.displayName = 'Globe'

@@ -1,0 +1,103 @@
+import { useState, useEffect } from 'react'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { ArrowsClockwise, Hand, MagnifyingGlassPlus } from '@phosphor-icons/react'
+import { motion, AnimatePresence } from 'framer-motion'
+
+interface ControlsProps {
+  onReset: () => void
+  isInteracting: boolean
+}
+
+export function Controls({ onReset, isInteracting }: ControlsProps) {
+  const [showHints, setShowHints] = useState(true)
+  const [hasInteracted, setHasInteracted] = useState(false)
+
+  useEffect(() => {
+    if (isInteracting && !hasInteracted) {
+      setHasInteracted(true)
+    }
+  }, [isInteracting, hasInteracted])
+
+  useEffect(() => {
+    if (hasInteracted) {
+      const timer = setTimeout(() => {
+        setShowHints(false)
+      }, 3000)
+      return () => clearTimeout(timer)
+    }
+  }, [hasInteracted])
+
+  return (
+    <>
+      <div className="absolute top-6 left-6 z-10">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <h1 className="text-foreground text-3xl font-semibold tracking-tight">
+            Interactive Globe
+          </h1>
+        </motion.div>
+      </div>
+
+      <div className="absolute top-6 right-6 z-10">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+        >
+          <Button
+            onClick={onReset}
+            variant="secondary"
+            size="sm"
+            className="backdrop-blur-md bg-card/80 hover:bg-card border border-border"
+          >
+            <ArrowsClockwise className="mr-2" />
+            Reset View
+          </Button>
+        </motion.div>
+      </div>
+
+      <AnimatePresence>
+        {showHints && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.5 }}
+            className="absolute bottom-6 left-6 right-6 z-10"
+          >
+            <Card className="backdrop-blur-md bg-card/80 border-border p-6">
+              <div className="flex flex-col md:flex-row gap-6 text-card-foreground">
+                <div className="flex items-start gap-3 flex-1">
+                  <Hand className="text-primary flex-shrink-0 mt-1" size={24} />
+                  <div>
+                    <div className="font-medium text-sm uppercase tracking-wide mb-1">
+                      Drag to Rotate
+                    </div>
+                    <div className="text-muted-foreground text-sm">
+                      Click and drag to explore Earth
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 flex-1">
+                  <MagnifyingGlassPlus className="text-primary flex-shrink-0 mt-1" size={24} />
+                  <div>
+                    <div className="font-medium text-sm uppercase tracking-wide mb-1">
+                      Scroll to Zoom
+                    </div>
+                    <div className="text-muted-foreground text-sm">
+                      Use mouse wheel to zoom in/out
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
